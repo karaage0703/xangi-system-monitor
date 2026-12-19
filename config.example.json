@@ -1,0 +1,8 @@
+{
+  "stateDir": "./state",
+  "intervalSeconds": 5,
+  "staleAfterSeconds": 20,
+  "diskPaths": ["/"],
+  "targets": [],
+  "thresholds": { "cpuPercent": 90, "memoryPercent": 90, "diskPercent": 90 }
+}

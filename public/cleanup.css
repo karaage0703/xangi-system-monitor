@@ -1,0 +1,235 @@
+#cleanup {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#cleanup .cleanup-title,
+#cleanup .cleanup-options {
+  margin-top: 18px;
+}
+#cleanup .cleanup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+#cleanup .cleanup-split {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+#cleanup .cleanup-cell {
+  box-shadow: inset 0 0 0 1px var(--surface);
+}
+#cleanup .cleanup-map {
+  height: clamp(160px, 20vw, 260px);
+  border-radius: 5px;
+  overflow: hidden;
+}
+#cleanup .cleanup-grid li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 9px;
+  align-items: baseline;
+  padding: 6px 0;
+  color: var(--ink);
+}
+#cleanup .cleanup-grid li span {
+  height: 12px;
+  border-radius: 2px;
+}
+#cleanup .cleanup-warning {
+  padding: 8px 12px;
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+#cleanup .checkbox {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  min-height: 48px;
+  flex-wrap: wrap;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+#cleanup .checkbox input {
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+#cleanup .checkbox:has(:disabled),
+#cleanup button:disabled {
+  cursor: not-allowed;
+}
+#cleanup .checkbox:has(:disabled) {
+  color: var(--muted);
+}
+#cleanup .checkbox:has(:checked) {
+  color: var(--accent);
+}
+#cleanup dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 0 0 16px 30px;
+}
+#cleanup .cleanup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#cleanup dialog .danger:enabled {
+  background: var(--danger);
+  color: var(--surface);
+  border-color: var(--danger);
+}
+#cleanup dialog li {
+  color: var(--ink);
+}
+@media (max-width: 650px) {
+  #cleanup .disk-panel {
+    padding: 14px;
+  }
+  #cleanup .cleanup-grid,
+  #cleanup dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #cleanup .checkbox {
+    padding: 10px 0;
+  }
+  #cleanup .cleanup-actions button {
+    width: 100%;
+  }
+}
+#cleanup .checkbox {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+#cleanup .checkbox input {
+  width: 20px;
+  height: 20px;
+}
+#cleanup .cleanup-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  padding: 12px 0;
+  z-index: 1;
+}
+#cleanup .cleanup-actions output {
+  font-variant-numeric: tabular-nums;
+}
+#cleanup .cleanup-options {
+  overflow: visible;
+}
+#cleanup dialog {
+  max-height: 85dvh;
+  overflow: auto;
+}
+@media (max-width: 650px) {
+  #cleanup .checkbox {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  #cleanup .checkbox span {
+    grid-column: 2;
+  }
+  #cleanup .cleanup-actions {
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+#cleanup details {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#cleanup summary {
+  font-weight: 650;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 8px 0;
+}
+#cleanup .review-progress {
+  border-top: 3px solid var(--accent);
+}
+.review-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.review-top strong {
+  color: var(--accent);
+  font-size: 19px;
+}
+.review-top button {
+  margin-left: auto;
+}
+.review-progress ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  padding: 0;
+  gap: 8px;
+  margin: 16px 0;
+}
+#cleanup .review-progress li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 6px 10px;
+  align-content: start;
+  padding: 14px 10px;
+  border-radius: 10px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.review-progress b {
+  background: var(--raised);
+  border-radius: 50%;
+  text-align: center;
+  height: 24px;
+}
+.review-progress small {
+  grid-column: 2;
+  font-size: 12px;
+  line-height: 1.6;
+}
+#cleanup .review-progress .active {
+  background: var(--raised);
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.review-progress .active b,
+.review-progress .complete b {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#cleanup .review-progress .complete strong {
+  color: var(--accent);
+}
+#cleanup .cleanup-map {
+  border-radius: 12px;
+}
+#cleanup > div > button.quiet {
+  margin: 0 0 14px;
+  color: var(--accent);
+  font-weight: 650;
+}
+@media (max-width: 960px) {
+  .review-progress ol {
+    grid-template-columns: 1fr;
+  }
+  #cleanup .review-progress li {
+    padding: 9px 12px;
+    row-gap: 1px;
+  }
+  .review-progress .waiting small {
+    display: none;
+  }
+}

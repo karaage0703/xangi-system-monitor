@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 2,
+  "id": "xangi-system-monitor",
+  "displayName": "xangi-system-monitor",
+  "description": "CPU・メモリ・プロセス・ディスクの監視と、AIが調べた候補の選択式ディスク整理。",
+  "version": "0.1.0",
+  "entrypoint": "scripts/xangi-extension",
+  "runtime": {
+    "kind": "managed-http"
+  },
+  "setup": {
+    "instructions": "XANGI_SETUP.md"
+  },
+  "permissions": [
+    "ホストのCPU・メモリ・指定ディスクの使用状況を読み取る",
+    "利用者が指定した監視パス内のファイル名・メタデータからフォルダ別の使用量を必要時だけ集計する（内容は読まない）",
+    "Linux proc情報からプロセス名・PID・CPU・メモリ・UID・スレッド数等を読み取る",
+    "指定PID・PIDファイル・プロセス名の対象を監視する",
+    "専用ディレクトリに最新状態・推移・状態変化・監視設定を保存する",
+    "認証済みのxangi要求に状態の閲覧と監視設定の編集を提供する（プロセス自体は操作しない）",
+    "ディスク整理の容量分析では同一ファイルシステムのファイル名・使用量とホーム内の大容量ファイルの重複、Docker回収可能量をローカルに集計・保存する",
+    "任意のディスク整理を有効にした場合、親xangiに候補調査を依頼し、確認票と履歴を表示。Web画面で確定した一時ファイルと未使用Dockerイメージを削除する"
+  ],
+  "ui": {
+    "capability": "system-monitor.read",
+    "path": "/"
+  },
+  "capabilities": [
+    {
+      "id": "system-monitor.read",
+      "protocol": "http",
+      "healthPath": "/api/health"
+    },
+    {
+      "id": "system-monitor.cleanup",
+      "protocol": "http",
+      "healthPath": "/api/health"
+    }
+  ],
+  "icon": "assets/icon.svg",
+  "update": {
+    "prepare": {
+      "command": "./scripts/prepare-update",
+      "args": []
+    }
+  }
+}
