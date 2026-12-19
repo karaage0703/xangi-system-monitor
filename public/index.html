@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja"><head>
+<script>
+// Same-origin xangi appearance preference; no writes during initialization.
+(() => {
+  const media = matchMedia('(prefers-color-scheme: dark)');
+  const preference = () => { try { return localStorage.getItem('xangi-theme'); } catch { return null; } };
+  const apply = () => {
+    const selected = preference();
+    const dark = selected === 'dark' || (selected !== 'light' && media.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  };
+  apply();
+  media.addEventListener('change', apply);
+  window.addEventListener('storage', event => { if (event.key === 'xangi-theme' || event.key === null) apply(); });
+})();
+</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>System monitor — xangi</title><style>/* STYLES */</style></head>
+<body id="overview">
+<header><div><a class="back" href="/extensions" target="_top">xangi 拡張機能</a><h1><svg aria-hidden="true" width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 3.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z M5 10h3l2-4 3.5 8 2-4H19 M12 16.5v4 M8 20.5h8"/>
+</svg>
+System monitor</h1><p id="host">ホストの状態を確認中</p></div><div class="actions"><label class="theme-control">配色<select id="theme"><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label><button id="refresh" class="primary" type="button">更新</button><button id="settings" type="button">監視設定</button></div></header>
+<main>
+<nav id="sections" hidden aria-label="監視メニュー">
+<a href="#overview">概要</a><a href="#disk-details">ディスク詳細</a><a href="#cleanup">ディスク整理</a>
+<a href="#monitored">監視対象</a><a href="#explorer">プロセス一覧</a><a href="#changes">状態変化</a>
+</nav>
+<div class="statusline"><p id="notice" role="status" aria-live="polite">監視情報を読み込み中…</p><p id="timestamp">最終収集: —</p></div><ul id="check-warnings" aria-label="要確認または不明の監視項目" hidden></ul><p id="action-notice" role="status" aria-live="polite"></p>
+<div id="readings" hidden>
+<section aria-labelledby="telemetry-title"><div class="section-heading"><h2 id="telemetry-title">リソース使用率</h2><span id="history-range" class="muted"></span></div><div class="telemetry-grid">
+<article class="metric-panel"><h3>CPU</h3><div class="metric-value" id="cpu-value">—</div><p id="cpu-detail" class="muted"></p><svg id="cpu-chart" class="chart" role="img" aria-label="CPU使用率の推移" viewBox="0 0 320 100"></svg></article>
+<article class="metric-panel"><h3>メモリ</h3><div class="metric-value" id="memory-value">—</div><p id="memory-detail" class="muted"></p><svg id="memory-chart" class="chart memory-chart" role="img" aria-label="メモリ使用率の推移" viewBox="0 0 320 100"></svg></article>
+<article class="metric-panel disk-summary"><div><h3>ディスク <span id="primary-disk"></span></h3><div class="metric-value" id="disk-value">—</div><p id="disk-detail" class="muted"></p></div><div id="disk-ring" class="disk-ring" role="img" aria-label="ディスク容量の内訳"><span>使用＋予約</span></div><dl class="legend"><div><dt>使用済み</dt><dd id="disk-used">—</dd></div><div><dt>予約領域</dt><dd id="disk-reserved">—</dd></div><div><dt>空き</dt><dd id="disk-free">—</dd></div></dl></article>
+</div></section>
+<section aria-labelledby="disk-title"><details id="disk-details"><summary><h2 id="disk-title">ディスクの詳細</h2><span class="muted">フォルダ別の使用量・容量内訳</span></summary><div class="section-heading disk-toolbar"><p class="muted">詳細な集計は、下のボタンを押した時だけ実行します。</p><button id="disk-settings" class="quiet" type="button">監視パスを変更</button></div><div id="disks" class="disk-grid"></div></details></section>
+<section id="cleanup" aria-label="ディスク整理"></section>
+<section id="monitored" aria-labelledby="process-title"><div class="section-heading"><div><h2 id="process-title">監視中のプロセス</h2><p class="muted">停止・負荷を確認。監視の追加や編集は、実際のプロセスを変更しません。</p></div><button id="add-target" class="primary" type="button">監視対象を追加</button></div><div id="targets"></div></section>
+<section id="explorer" aria-labelledby="explorer-title"><div class="section-heading"><div><h2 id="explorer-title">プロセス一覧</h2><p id="process-summary" class="muted"></p></div></div>
+<div class="filters"><label>検索<input id="process-search" type="search" placeholder="プロセス名・PID・UID" autocomplete="off"></label><label>並び順<select id="process-sort"><option value="cpu">CPU順</option><option value="memory">メモリ順</option><option value="pid">PID順</option><option value="name">名前順</option></select></label></div>
+<p class="muted">CPUは1コアを100%として計測。プロセス名はLinuxの短い名前です。コマンド引数・環境変数は取得しません。</p><div id="process-list"></div><button id="more-processes" class="quiet" type="button" hidden>さらに25件表示</button></section>
+<section id="changes" aria-labelledby="events-title"><div class="section-heading"><h2 id="events-title">直近の状態変化</h2><span class="muted">最新100件</span></div><ul id="events"></ul></section>
+</div><noscript>表示にはJavaScriptが必要です。CLIの npm run status でも状態を確認できます。</noscript>
+</main>
+<dialog id="target-dialog" aria-labelledby="target-dialog-title"><form id="target-form"><h2 id="target-dialog-title">監視対象を追加</h2><p id="target-error" class="form-error" role="alert"></p>
+<label>識別ID（英小文字・数字・ハイフンなど）<input id="target-id" required pattern="[a-z0-9][a-z0-9._-]{0,63}" maxlength="64"></label><label>表示名<input id="target-label" required maxlength="100"></label>
+<label>対象の指定方法<select id="target-kind"><option value="pid">PID</option><option value="pidFile">PIDファイル</option><option value="processName">プロセス名（完全一致・同名を合算）</option></select></label>
+<label><span id="target-value-label">PID</span><input id="target-value" required maxlength="4096" aria-describedby="target-help"></label><p id="target-help" class="muted"></p>
+<div class="form-grid"><label>CPU警告値（%、省略可）<input id="target-cpu" type="number" min="1" max="100000" step="any"></label><label>メモリ警告値（MiB、省略可）<input id="target-memory" type="number" min="1" max="1000000000" step="any"></label></div><label class="checkbox"><input id="target-enabled" type="checkbox" checked>監視を有効にする</label>
+<div class="dialog-actions"><button type="button" data-close="target-dialog">キャンセル</button><button type="submit" class="primary">保存</button></div></form></dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title"><form id="settings-form"><h2 id="settings-title">監視設定</h2><p class="muted">保存すると次の収集から適用されます。</p><p id="settings-error" class="form-error" role="alert"></p>
+<div class="form-grid"><label>収集間隔（秒）<input id="interval" type="number" required min="1" max="3600" step="1"></label><label>更新停止とみなす時間（秒）<input id="stale-after" type="number" required min="2" max="86400" step="1"></label></div>
+<label>ディスクの監視パス（1行に1つ、最大16件）<textarea id="disk-paths" required rows="4" aria-describedby="disk-paths-help"></textarea></label><p id="disk-paths-help" class="muted">指定パスが属するファイルシステムの容量を表示します。同じデバイスを別のパスで指定しても、容量は合算しません。</p>
+<fieldset><legend>ホストの警告値</legend><div class="form-grid three"><label>CPU（%）<input id="cpu-threshold" type="number" required min="1" max="100" step="any"></label><label>メモリ（%）<input id="memory-threshold" type="number" required min="1" max="100" step="any"></label><label>ディスク（%）<input id="disk-threshold" type="number" required min="1" max="100" step="any"></label></div></fieldset>
+<div class="dialog-actions"><button type="button" data-close="settings-dialog">キャンセル</button><button type="submit" class="primary">保存</button></div></form></dialog>
+<dialog id="process-dialog" aria-labelledby="process-dialog-title"><h2 id="process-dialog-title">プロセスの詳細</h2><p class="muted">直近の収集時点の情報です。</p><dl id="process-details"></dl><div class="dialog-actions"><button type="button" data-close="process-dialog">閉じる</button><button id="watch-process" class="primary" type="button">このプロセスを監視</button></div></dialog>
+<script>/* FOLDERS */
+/* SCRIPT */</script></body></html>

@@ -1,0 +1,15 @@
+[Unit]
+Description=xangi system monitor independent collector
+
+[Service]
+Type=simple
+# Replace these example paths with absolute paths for your installation.
+Environment=XANGI_SYSTEM_MONITOR_CONFIG=%h/path/to/private/config.json
+ExecStart=/usr/bin/node %h/path/to/xangi-system-monitor/src/cli.mjs collect
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ディスク整理</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#14353e;--teal:#00766e;--line:#dce7e8;--muted:#526a72}
+body{margin:0;color:var(--ink);background:#f5f9fa;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main,.wrap{width:min(960px,92%);margin:auto}
+main{padding:32px 0}
+header,.row,.wrap,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:26px;display:flex;align-items:center;gap:12px}
+svg{color:var(--teal)}
+h2{font-size:18px}
+small,time,.sub{font-size:14px;color:var(--muted)}
+section,dialog{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 16px #173f4706}
+section{margin:20px 0 28px}
+.overview{display:grid;grid-template-columns:200px 1fr;gap:24px 36px;padding:28px;align-items:center}
+#chart,.center{display:grid;place-items:center;border-radius:50%;aspect-ratio:1}
+#chart{width:100%;max-width:200px;justify-self:center;background:#d0e3e7}
+.center{background:white;width:76%;align-content:center}
+#rate{font-size:32px;line-height:1.3}
+#legend{margin-top:10px}
+.entry{display:grid;grid-template-columns:10px 1fr auto 60px;align-items:center;gap:10px;padding:5px 0}
+.entry i{height:10px;border-radius:50%}
+.entry small{text-align:right}
+.meter{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px}
+.track{background:#e2edef;height:12px;border-radius:10px;position:relative;margin:14px 0 10px}
+.track:after{content:"";position:absolute;z-index:2;left:var(--goal);top:-5px;height:22px;width:3px;background:#183846;border-radius:2px}
+#used,#after{height:100%;border-radius:inherit}
+#used{background:var(--teal);position:relative;z-index:1}
+#after{background:#40b8ac;position:absolute;top:0}
+#forecast,#goal,.id,#gain{color:var(--teal)}
+#warnings:not(:empty){background:#fff6e4;color:#76460c;padding:14px 20px;border-radius:12px;margin-bottom:20px}
+#items{overflow:hidden;margin-top:10px}
+label{display:flex;gap:14px;padding:20px;cursor:pointer}
+label+label{border-top:1px solid var(--line)}
+label:hover,label:has(:checked){background:#effaf8}
+label:has(:disabled){background:#f6f8f9;cursor:default}
+input{width:21px;height:21px;flex:none;margin:3px 0;accent-color:var(--teal)}
+.info{flex:1;min-width:0}
+.info span{display:block}
+.info .row{display:flex;gap:4px 14px;font-size:16px}
+.id{margin-right:10px;font-size:14px}
+.summary{margin:4px 0}
+footer{position:sticky;bottom:0;background:white;border-top:1px solid var(--line);box-shadow:0 -6px 24px #14353e08;padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
+#estimate{font-size:19px}
+button,textarea{font:inherit}
+button{background:var(--teal);border:none;border-radius:10px;color:white;font-weight:700;padding:12px 20px;cursor:pointer}
+button:hover{background:#005e59}
+button:disabled{background:#e1ebec;color:#516870;cursor:default}
+:focus-visible{outline:3px solid #1766b3;outline-offset:3px}
+dialog{width:min(92%,510px);color:inherit;padding:24px;max-height:90dvh}
+dialog::backdrop{background:#102f3c77}
+textarea{width:100%;resize:vertical;padding:12px;border:1px solid #93b2b6;border-radius:8px;background:#f4faf9;color:inherit;margin-top:12px}
+#status{min-height:26px;color:var(--teal);margin-bottom:8px}
+#back{background:#eaf1f2;color:var(--ink)}
+ul{padding-left:22px}
+@media(max-width:640px){
+main{padding:20px 0 0}header{gap:4px}
+.overview{grid-template-columns:1fr;padding:16px;gap:16px}
+#chart{max-width:154px}#rate{font-size:26px}
+.entry{gap:1px 8px;grid-template-columns:10px 1fr 65px;padding:6px 0;border-bottom:1px solid #edf3f4}.entry span{grid-column:2/4;font-size:14px}.entry b{grid-column:2;font-size:14px}.entry small{white-space:nowrap}.entry i{grid-row:1/3}
+label{padding:16px 12px;gap:10px}
+.wrap{gap:6px}#review{width:100%}#estimate{font-size:16px}
+footer{padding-top:10px}dialog{padding:18px}.actions button{flex:auto}
+}
+</style>
+<main>
+<header><h1><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 19 8 7Q9 5 11 5H21Q23 5 24 7L29 19"/><rect x="3" y="17" width="26" height="10" rx="3"/><path d="M8 22h3m3 0h2"/></svg>ディスク整理</h1><time id="date"></time></header>
+<section class="overview">
+<div id="chart"><div class="center"><small>現在の空き率</small><strong id="rate"></strong></div></div>
+<div><div class="row"><h2>容量の内訳</h2><small id="total"></small></div><div id="legend"></div></div>
+<div class="meter"><div class="row"><b id="forecast"></b><b id="goal"></b></div>
+<div class="track" aria-hidden="true"><div id="used"></div><div id="after"></div></div>
+<div class="row sub"><span id="current"></span><span id="remaining"></span></div></div>
+</section>
+<div id="warnings"></div>
+<h2>整理する項目を選択</h2>
+<p class="sub">影響と復元方法を確認してください。選択後に確認画面が開きます。</p>
+<section id="items"></section>
+</main>
+<footer><div class="wrap"><div aria-live="polite"><b id="estimate"></b><div id="gain"></div></div><button id="review" disabled>選択内容を確認 →</button></div></footer>
+<dialog id="confirm" aria-labelledby="title">
+<h2 id="title">削除対象の確認</h2><ul id="list"></ul>
+<p>削除を承認する場合のみ、次の文をコピーしてご自身で Discord に貼り付けて送信してください。</p>
+<textarea id="message" aria-label="承認文" readonly rows="3"></textarea>
+<div id="status" role="status"></div>
+<div class="actions"><button id="back" autofocus>選択に戻る</button><button id="copy">承認文をコピー</button></div>
+</dialog>
+<!-- JSON挿入時は全ての < を \u003c にエスケープすること -->
+<script>
+(()=>{
+'use strict';
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+function add(parent,tag,value='',cls=''){
+  const el=document.createElement(tag);
+  el.textContent=value;
+  el.className=cls;
+  parent.append(el);
+  return el;
+}
+const {total,used,free,groups,items,goal,key}=data;
+const pct=n=>100*n/total;
+const percent=n=>+pct(n).toFixed(2)+'%';
+function bytes(n){
+  let i=0;
+  while(n>=1024 && i<6){n/=1024;i++}
+  return +n.toFixed(2)+' '+['B','KiB','MiB','GiB','TiB','PiB','EiB'][i];
+}
+$('date').textContent='測定日時　'+data.date;
+$('total').textContent='総容量 '+bytes(total);
+$('rate').textContent=percent(free);
+$('current').textContent='使用中 '+bytes(used)+'　空き '+bytes(free);
+$('goal').textContent='空き目標 '+goal+'%';
+$('used').style.width=pct(free)+'%';
+document.documentElement.style.setProperty('--goal',goal+'%');
+for(const w of data.warnings) add($('warnings'),'p',w);
+const palette=['#00776f','#40b8ac','#356897','#89acd1','#695e99','#c79548','#966268','#5e7881'];
+const segments=[];
+let sum=0;
+function part(name,size,color){
+  const row=add($('legend'),'div','','entry');
+  add(row,'i').style.background=color;
+  add(row,'span',name);
+  add(row,'b',bytes(size));
+  add(row,'small',percent(size));
+  segments.push(color+' '+pct(sum)+'% '+pct(sum+size)+'%');
+  sum+=size;
+}
+groups.forEach((g,i)=>part(g.name,g.size,palette[i%palette.length]));
+if(sum>used){
+  add($('warnings'),'p','内訳の合計が使用量を超えるため、円グラフは使用量と空き容量のみを表示します。');
+  segments.length=0;
+  segments.push('#00776f 0% '+pct(used)+'%');
+  sum=used;
+}
+if(sum<used) part('その他の使用量',used-sum,'#799095');
+if(used+free<total) part('予約・未分類',total-used-free,'#b8c7ce');
+part('空き容量',free,'#d0e3e7');
+$('chart').style.background='conic-gradient('+segments.join(',')+')';
+const valid=/^[a-zA-Z0-9]+$/.test(key) && items.every(x=>/^[a-zA-Z0-9]+$/.test(x.id)) && new Set(items.map(x=>x.id)).size===items.length;
+if(!valid) add($('warnings'),'p','キーまたは項目IDが不正なため、承認文を作成できません。');
+if(!items.length) add($('items'),'p','整理候補はありません。').style.padding='20px';
+const choices=items.map(item=>{
+  const row=add($('items'),'label');
+  const box=add(row,'input');
+  box.type='checkbox';
+  box.autocomplete='off';
+  box.checked=false;
+  box.disabled=!item.enabled || !valid;
+  box.onchange=update;
+  const body=add(row,'span','','info');
+  const top=add(body,'span','','row');
+  const name=add(top,'strong');
+  add(name,'b',item.id,'id');
+  name.append(item.name);
+  add(top,'b',bytes(item.size)+' （'+percent(item.size)+'）');
+  if(box.disabled) add(body,'b','保留・選択不可');
+  add(body,'span',item.summary,'summary');
+  add(body,'span','影響　'+item.risk,'sub');
+  add(body,'span','復元　'+item.restore,'sub');
+  return {box,item};
+});
+function selected(){
+  return choices.filter(c=>c.box.checked && !c.box.disabled).map(c=>c.item);
+}
+function update(){
+  const chosen=selected();
+  const gain=chosen.reduce((n,x)=>n+x.size,0);
+  const left=used-gain;
+  const need=Math.ceil(total*goal/100)-free-gain;
+  $('after').style.width=pct(free+gain)+'%';
+  $('forecast').textContent=left<0?'使用率を計算できません':'整理後の空き率 '+percent(free+gain);
+  $('remaining').textContent=left<0?'選択容量が使用量を超えています':need>0?'目標まであと '+bytes(need):'目標範囲内';
+  $('estimate').textContent='整理後の空き見込み　'+(left<0?'算出不可':bytes(free+gain)+" ・ "+percent(free+gain));
+  $('gain').textContent=chosen.length+' 件選択　＋'+bytes(gain);
+  $('review').disabled=!chosen.length || left<0;
+}
+update();
+$('review').onclick=()=>{
+  const chosen=selected();
+  $('list').replaceChildren();
+  for(const x of chosen) add($('list'),'li',x.id+'　'+x.name+' （'+bytes(x.size)+'）');
+  $('message').value='ディスク整理 '+key+' 選択ID '+chosen.map(x=>x.id).join(',')+' を削除して';
+  $('status').textContent='';
+  $('confirm').showModal();
+};
+$('back').onclick=()=>$('confirm').close();
+$('copy').onclick=async()=>{
+  const field=$('message');
+  try{
+    await navigator.clipboard.writeText(field.value);
+    $('status').textContent='コピーしました。';
+  }catch{
+    field.focus();
+    field.select();
+    $('status').textContent='自動コピーできません。選択した文を手動でコピーしてください。';
+  }
+};
+if (data.local) {
+  $('message').hidden=true;
+  $('confirm').querySelector('p').textContent='選んだ項目をこのPCから完全に削除します。ゴミ箱には移動しません。';
+  $('copy').textContent='選んだ項目を削除';
+  $('copy').style.background='#b42532';
+  $('copy').onclick=async()=>{
+    $('copy').disabled=true;
+    $('back').disabled=true;
+    $('confirm').oncancel=e=>e.preventDefault();
+    $('status').textContent='確認中です。この画面を閉じずにお待ちください。';
+    try {
+      const ids=selected().map(x=>x.id);
+      const response=await fetch(location.href,{method:'POST',headers:{'Content-Type':'application/json','X-Confirm':key},body:JSON.stringify(ids)});
+      const out=await response.json();
+      $('status').textContent=out.error||Object.entries(out.result).map(([id,msg])=>id+' '+msg).join(' / ')+(out.unprocessed.length?' 未処理 '+out.unprocessed.join(','):'')+' ｜ 空きの変化 '+out.deltaGiB+' GiB ・ 現在の空き率 '+out.freePercent+'%';
+    } catch {
+      $('status').textContent='処理結果を確認できません。再実行せず、ディスクと実行記録を確認してください。';
+    }
+    $('copy').hidden=true;
+    $('back').textContent='画面を閉じて再計測してください';
+    $('title').textContent='処理結果';
+    $('confirm').querySelector('p').hidden=true;
+    $('review').disabled=true;
+    for(const c of choices)c.box.disabled=true;
+  };
+}
+})();
+</script>
+</html>
