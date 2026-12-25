@@ -161,3 +161,39 @@ test('collector survives extension EOF; SIGKILL releases lock; stop becomes stal
   assert.equal((await readState(config)).status,'fresh');
   assert.match(await readFile(join(config.stateDir,'snapshot.json'),'utf8'),/collectedAt/);
 });
+
+test('optional absence is visible without an alert, legacy and required targets still warn', async (t) => {
+  const targets = [
+    { id:'legacy', processName:'absent-worker-123456' },
+    { id:'required', processName:'absent-worker-123456', alertOnStop:true },
+    { id:'optional', processName:'absent-worker-123456', alertOnStop:false },
+    { id:'file', pidFile:'absent.pid', alertOnStop:false },
+    { id:'busy', pid:process.pid, alertOnStop:false, memoryMiB:1 },
+    { id:'disabled', pid:process.pid, enabled:false },
+  ];
+  const { config } = await fixture(t, { targets });
+  const snapshot = await collect(config, { once:true });
+  assert.equal(snapshot.targets[2].status, 'stopped');
+  assert.equal(snapshot.targets[3].status, 'missing');
+  assert.deepEqual(snapshot.checks.filter(c => c.id.startsWith('process:')).map(c => [c.id,c.status]), [
+    ['process:legacy','warning'], ['process:required','warning'], ['process:optional','ok'],
+    ['process:file','ok'], ['process:busy','warning'],
+  ]);
+  assert.throws(() => parseConfig({ targets:[{id:'bad', pid:1, alertOnStop:'false'}] }, config.baseDir), /alertOnStop/);
+});
+
+test('optional targets retain abnormal states and do not emit false recovery events on ordinary exits', async () => {
+  const target = { id:'worker', processName:'worker', alertOnStop:false };
+  const sample = { cpu:{usedPercent:1}, memory:{usedPercent:1}, disks:[], collectedAt:new Date().toISOString() };
+  const check = (result, previous) => withTransitions({ ...sample, targets:[result] }, previous, {});
+  const running = check({ ...target, status:'running' });
+  const stopped = check(await probeProcess(target, new Map()), running);
+  assert.equal(stopped.checks.at(-1).status,'ok');
+  assert.deepEqual(stopped.events, []);
+  for (const state of ['T','Z']) {
+    const result = await probeProcess(target, new Map([[10,{name:'worker',state}]]));
+    assert.equal(check(result).checks.at(-1).status,'warning');
+  }
+  assert.equal(check({...target,status:'stopped',reason:'pid-reused'}).checks.at(-1).status,'warning');
+  assert.equal(check({...target,status:'unknown'}).checks.at(-1).status,'unknown');
+});

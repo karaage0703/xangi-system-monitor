@@ -3,7 +3,7 @@
   "id": "xangi-system-monitor",
   "displayName": "xangi-system-monitor",
   "description": "CPU・メモリ・プロセス・ディスクの監視と、AIが調べた候補の選択式ディスク整理。",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "entrypoint": "scripts/xangi-extension",
   "runtime": {
     "kind": "managed-http"

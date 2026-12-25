@@ -39,12 +39,22 @@ export async function sample(config, previousCpu, previousProcesses) {
   return { snapshot, currentCpu, processCache: processes.byPid };
 }
 
+function processCheck(target) {
+  if (target.status === 'unknown') return 'unknown';
+  if (target.warning) return 'warning';
+  if (target.status === 'running') return 'ok';
+  // Only a clean absence is optional. Keep identity and process-state errors visible.
+  if (target.alertOnStop === false && !target.reason &&
+      (target.status === 'stopped' || target.status === 'missing')) return 'ok';
+  return 'warning';
+}
+
 export function checksFor(snapshot, thresholds) {
   return [
     { id: 'cpu', status: snapshot.cpu.usedPercent === null ? 'unknown' : snapshot.cpu.usedPercent >= thresholds.cpuPercent ? 'warning' : 'ok' },
     { id: 'memory', status: !snapshot.memory ? 'unknown' : snapshot.memory.usedPercent >= thresholds.memoryPercent ? 'warning' : 'ok' },
     ...snapshot.disks.map((disk) => ({ id: `disk:${disk.path}`, status: disk.status !== 'ok' ? 'unknown' : disk.usedPercent >= thresholds.diskPercent ? 'warning' : 'ok' })),
-    ...snapshot.targets.filter((target) => target.status !== 'disabled').map((target) => ({ id: `process:${target.id}`, status: target.status === 'unknown' ? 'unknown' : target.status !== 'running' || target.warning ? 'warning' : 'ok' })),
+    ...snapshot.targets.filter((target) => target.status !== 'disabled').map((target) => ({ id: `process:${target.id}`, status: processCheck(target) })),
   ];
 }
 

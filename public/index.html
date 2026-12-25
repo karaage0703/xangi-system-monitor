@@ -46,7 +46,10 @@ System monitor</h1><p id="host">ホストの状態を確認中</p></div><div cla
 <label>識別ID（英小文字・数字・ハイフンなど）<input id="target-id" required pattern="[a-z0-9][a-z0-9._-]{0,63}" maxlength="64"></label><label>表示名<input id="target-label" required maxlength="100"></label>
 <label>対象の指定方法<select id="target-kind"><option value="pid">PID</option><option value="pidFile">PIDファイル</option><option value="processName">プロセス名（完全一致・同名を合算）</option></select></label>
 <label><span id="target-value-label">PID</span><input id="target-value" required maxlength="4096" aria-describedby="target-help"></label><p id="target-help" class="muted"></p>
-<div class="form-grid"><label>CPU警告値（%、省略可）<input id="target-cpu" type="number" min="1" max="100000" step="any"></label><label>メモリ警告値（MiB、省略可）<input id="target-memory" type="number" min="1" max="1000000000" step="any"></label></div><label class="checkbox"><input id="target-enabled" type="checkbox" checked>監視を有効にする</label>
+<div class="form-grid"><label>CPU警告値（%、省略可）<input id="target-cpu" type="number" min="1" max="100000" step="any"></label><label>メモリ警告値（MiB、省略可）<input id="target-memory" type="number" min="1" max="1000000000" step="any"></label></div>
+<label class="checkbox"><input id="target-alert-stop" type="checkbox" aria-describedby="stop-help">停止時に警告する（常時稼働向け）</label>
+<p class="muted" id="stop-help">必要な時だけ動かす場合はオフにします。停止やPIDファイルなしは表示のみで、負荷や異常は引き続き確認できます。</p>
+<label class="checkbox"><input id="target-enabled" type="checkbox" checked>監視を有効にする</label>
 <div class="dialog-actions"><button type="button" data-close="target-dialog">キャンセル</button><button type="submit" class="primary">保存</button></div></form></dialog>
 <dialog id="settings-dialog" aria-labelledby="settings-title"><form id="settings-form"><h2 id="settings-title">監視設定</h2><p class="muted">保存すると次の収集から適用されます。</p><p id="settings-error" class="form-error" role="alert"></p>
 <div class="form-grid"><label>収集間隔（秒）<input id="interval" type="number" required min="1" max="3600" step="1"></label><label>更新停止とみなす時間（秒）<input id="stale-after" type="number" required min="2" max="86400" step="1"></label></div>

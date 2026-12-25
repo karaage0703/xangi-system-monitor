@@ -57,7 +57,7 @@ export async function scanProcesses(previous = new Map()) {
 }
 
 export async function probeTarget(target, byPid) {
-  const base = { id: target.id, label: target.label ?? target.id };
+  const base = { id: target.id, label: target.label ?? target.id, alertOnStop: target.alertOnStop !== false };
   if (target.enabled === false) return { ...base, status: 'disabled', processes: [] };
   let pid = target.pid;
   if (target.pidFile) {
@@ -81,6 +81,7 @@ export async function probeTarget(target, byPid) {
   const live = matches.filter((process) => !['Z', 'X', 'x'].includes(process.state));
   const paused = live.length > 0 && live.every((process) => ['T', 't'].includes(process.state));
   return { ...base, ...(pid ? { pid } : {}), ...(live[0] ? { processStartedTicks: live[0].startedTicks } : {}),
+    ...(!live.length && matches.length ? { reason: 'dead-process' } : {}),
     status: !live.length ? 'stopped' : paused ? 'paused' : 'running', count: live.length,
     cpuPercent: live.some((process) => process.cpuPercent === null) ? null : live.reduce((sum, process) => sum + process.cpuPercent, 0),
     memoryBytes: live.reduce((sum, process) => sum + process.memoryBytes, 0),
