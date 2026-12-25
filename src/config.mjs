@@ -24,7 +24,7 @@ export function parseConfig(raw, baseDir) {
   if (!Array.isArray(targets) || targets.length > 64) throw new Error('Invalid targets');
   const ids = new Set();
   const parsedTargets = targets.map((target) => {
-    if (!object(target) || Object.keys(target).some((key) => !['id', 'label', 'pidFile', 'pid', 'processName', 'startedTicks', 'enabled', 'cpuPercent', 'memoryMiB'].includes(key)) ||
+    if (!object(target) || Object.keys(target).some((key) => !['id', 'label', 'pidFile', 'pid', 'processName', 'startedTicks', 'enabled', 'alertOnStop', 'cpuPercent', 'memoryMiB'].includes(key)) ||
         typeof target.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(target.id) || ids.has(target.id)) {
       throw new Error('Targets require a unique id');
     }
@@ -34,6 +34,7 @@ export function parseConfig(raw, baseDir) {
     if (target.processName !== undefined && (typeof target.processName !== 'string' || !target.processName.trim() || target.processName.length > 64 || /[\n\r\0]/.test(target.processName))) throw new Error('Invalid process name');
     if (target.label !== undefined && (typeof target.label !== 'string' || !target.label.trim() || target.label.length > 100)) throw new Error('Invalid target label');
     if (target.enabled !== undefined && typeof target.enabled !== 'boolean') throw new Error('Invalid enabled flag');
+    if (target.alertOnStop !== undefined && typeof target.alertOnStop !== 'boolean') throw new Error('Invalid alertOnStop flag');
     if (target.startedTicks !== undefined && (target.pid === undefined || typeof target.startedTicks !== 'string' || !/^\d+$/.test(target.startedTicks))) throw new Error('Invalid process identity');
     ids.add(target.id);
     return { ...target, ...(target.pidFile === undefined ? {} : { pidFile: resolve(baseDir, target.pidFile) }),

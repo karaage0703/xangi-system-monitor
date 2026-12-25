@@ -124,8 +124,8 @@ try {
       await page.getByRole('button',{name:'更新',exact:true}).click();
       await page.getByText('収集は継続中。2項目が要確認または不明です。',{exact:true}).waitFor();
       const warningList = page.locator('#check-warnings');
-      await warningList.getByText('Stopped worker / 要確認（停止）',{exact:true}).waitFor();
-      await warningList.getByText('Unknown worker / 不明',{exact:true}).waitFor();
+      await warningList.locator('li').filter({hasText:'Stopped worker'}).getByText('停止',{exact:true}).waitFor();
+      await warningList.locator('li').filter({hasText:'Unknown worker'}).getByText('不明',{exact:true}).waitFor();
       await page.screenshot({path:join(evidence,`${name}-warnings.png`)});
       await page.unroute(statusRoute);
       await page.getByRole('button',{name:'更新',exact:true}).click();
@@ -227,6 +227,7 @@ try {
       await page.getByRole('button',{name:'このプロセスを監視',exact:true}).click();
       await page.locator('#target-dialog').waitFor({state:'visible'});
       const customId=`browser-${name}`;
+      assert.equal(await page.locator('#target-alert-stop').isChecked(), false);
       await page.locator('#target-id').fill(customId);
       await page.locator('#target-label').fill(`${name} custom worker`);
       await page.locator('#target-memory').fill('1');
@@ -258,13 +259,15 @@ try {
       await page.getByText('一致するプロセスはありません。',{exact:true}).waitFor();
       await page.locator('#process-search').fill('');
       await page.getByRole('button',{name:'監視対象を追加',exact:true}).click();
+      assert.equal(await page.locator('#target-alert-stop').isChecked(), false);
+      await page.locator('#target-alert-stop').check();
       await page.locator('#target-id').fill(`name-${name}`);
       await page.locator('#target-label').fill('名前で追跡');
       await page.locator('#target-kind').selectOption('processName');
       await page.locator('#target-value').fill('node');
       await page.locator('#target-form button[type=submit]').click();
       await page.locator('#target-dialog').waitFor({state:'hidden'});
-      await poll(async()=>(await state()).snapshot.targets.some((target)=>target.id===`name-${name}`&&target.count>0));
+      await poll(async()=>(await state()).snapshot.targets.some((target)=>target.id===`name-${name}`&&target.alertOnStop===true&&target.count>0));
       await page.getByRole('button',{name:'更新',exact:true}).click();
       await page.screenshot({path:join(evidence,`${name}-customized.png`),fullPage:true});
       page.once('dialog',(dialog)=>dialog.accept());

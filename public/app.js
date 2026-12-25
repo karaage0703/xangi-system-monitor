@@ -72,13 +72,17 @@ function renderDisks(disks) {
     panel.append(bar, facts, meta, folderControls(disk)); return panel;
   }));
 }
-function renderTargets(targets) {
+function renderTargets(targets, checks) {
+  const states = new Map(checks.map(check => [check.id, check.status]));
   if (byId('targets').contains(document.activeElement)) return;
   const opened = new Set([...byId('targets').querySelectorAll('details[open]')].map((item) => item.dataset.id));
   const elements = targets.flatMap((target) => {
     const row = el('div', undefined, 'target-row'), name = el('div'); row.dataset.id = target.id;
     name.append(el('strong', target.label ?? target.id), el('small', `${target.id}${target.count !== undefined ? ` / ${target.count}プロセス` : ''}`));
-    const status = el('span', target.status === 'running' && target.warning ? '負荷警告' : labels[target.status] ?? target.status, `badge ${target.status === 'unknown' || target.status === 'disabled' ? 'unknown' : target.status !== 'running' || target.warning ? 'warning' : ''}`);
+    if (target.status !== 'disabled') name.append(el('small', target.alertOnStop === false ? '停止時は表示のみ' : '停止時に警告'));
+    const state = states.get('process:' + target.id);
+    const tone = state === 'warning' ? 'warning' : state === 'ok' ? '' : 'unknown';
+    const status = el('span', target.status === 'running' && target.warning ? '負荷警告' : labels[target.status] ?? target.status, 'badge ' + tone);
     const memory = el('div', `${percent(target.cpuPercent)} / ${bytes(target.memoryBytes)}`, 'target-memory'); memory.append(el('small', 'CPU / メモリ'));
     const actions = el('div', undefined, 'row-actions'); actions.append(button('編集', () => openTarget(target.id)), button('削除', () => removeTarget(target.id), 'danger')); row.append(name, status, memory, actions);
     const details = el('details', undefined, 'target-details'); details.dataset.id = target.id; details.open = opened.has(target.id); details.append(el('summary', 'プロセスの詳細'));
@@ -123,6 +127,7 @@ function renderCheckWarnings(checks, targets) {
       const id = check.id.slice(8), target = byTarget.get(id);
       name = target?.label ?? id;
       if (target?.reason === 'pid-reused') detail = 'PIDが再利用されました';
+      else if (target?.reason === 'dead-process') detail = 'ゾンビまたは終了処理中';
       else if (target?.status === 'running' && target.warning) {
         const limits = settings?.targets?.find(item => item.id === id);
         const causes = [];
@@ -172,7 +177,7 @@ async function refresh() {
     byId('disk-free').textContent = bytes(disk?.availableBytes);
     byId('disk-ring').hidden = !validDisk;
     document.querySelector('.legend').hidden = !validDisk;
-    renderDisks(s.disks); renderTargets(s.targets); renderProcesses();
+    renderDisks(s.disks); renderTargets(s.targets, s.checks); renderProcesses();
     byId('events').replaceChildren(...(s.events.length ? [...s.events].reverse().map((event) => el('li',`${new Date(event.at).toLocaleString('ja-JP')} / ${event.id}: ${labels[event.from] ?? event.from} → ${labels[event.to] ?? event.to}`)) : [el('li','状態変化はまだありません。')]));
     if (firstDisplay && sectionLinks.some(a => a.hash === location.hash)) {
       if (location.hash === '#disk-details') byId('disk-details').open = true;
@@ -193,13 +198,15 @@ async function openTarget(id, process) {
     const target = id ? config.settings.targets.find((entry) => entry.id === id) : process ? { id:`proc-${process.pid}`,label:process.name,pid:process.pid,startedTicks:process.startedTicks } : { id:'',label:'',pid:'' };
     if (!target) throw new Error('対象が変更されています。更新してください。');
     editingPin=target.startedTicks; byId('target-form').reset(); byId('target-error').textContent=''; byId('target-dialog-title').textContent=id?'監視対象を編集':'監視対象を追加'; byId('target-id').value=target.id; byId('target-id').readOnly=Boolean(id); byId('target-label').value=target.label ?? target.id;
-    byId('target-kind').value=target.pidFile!==undefined?'pidFile':target.processName!==undefined?'processName':'pid'; targetKindHelp(); byId('target-value').value=target.pidFile ?? target.processName ?? target.pid; byId('target-cpu').value=target.cpuPercent ?? ''; byId('target-memory').value=target.memoryMiB ?? ''; byId('target-enabled').checked=target.enabled!==false; byId('target-dialog').showModal();
+    byId('target-kind').value=target.pidFile!==undefined?'pidFile':target.processName!==undefined?'processName':'pid'; targetKindHelp(); byId('target-value').value=target.pidFile ?? target.processName ?? target.pid; byId('target-cpu').value=target.cpuPercent ?? ''; byId('target-memory').value=target.memoryMiB ?? ''; byId('target-enabled').checked=target.enabled!==false;
+    byId('target-alert-stop').checked = id ? target.alertOnStop !== false : false; byId('target-dialog').showModal();
   } catch(error){byId('action-notice').textContent=error.message;}
 }
 byId('target-kind').addEventListener('change',()=>{editingPin=undefined;byId('target-value').value='';targetKindHelp();}); byId('target-value').addEventListener('input',()=>{editingPin=undefined;});
 byId('target-form').addEventListener('submit',async(event)=>{
   event.preventDefault(); const form=event.currentTarget, kind=byId('target-kind').value;
   const target={id:byId('target-id').value,label:byId('target-label').value.trim(),[kind]:kind==='pid'?Number(byId('target-value').value):byId('target-value').value.trim(),enabled:byId('target-enabled').checked};
+  target.alertOnStop = byId('target-alert-stop').checked;
   if(editingPin&&kind==='pid')target.startedTicks=editingPin;
   if(byId('target-cpu').value!=='')target.cpuPercent=Number(byId('target-cpu').value); if(byId('target-memory').value!=='')target.memoryMiB=Number(byId('target-memory').value);
   const targets=[...config.settings.targets], index=targets.findIndex((entry)=>entry.id===(editingId??target.id));
